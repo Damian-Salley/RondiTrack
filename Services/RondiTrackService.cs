@@ -232,15 +232,16 @@ public class RondiTrackService : IRondiTrackService
         var amountCents = ContributionLimits.ToCents(
             stokvel.ContributionAmount * members.Count);
 
+        var payable = cycle.Status == "Active" ||
+            (cycle.Status == "Closed" && await _repository.HasManualCycleCloseAsync(cycleId));
         return members.Select((member, index) =>
         {
             var paid = payouts.SingleOrDefault(payout =>
                 payout.StokvelId == stokvelId &&
                 payout.ContributionCycleId == cycleId &&
                 payout.UserId == member.UserId);
-            // A closed cycle has no payable next member. No scheduled date is invented.
             var status = paid is not null ? "Paid"
-                : cycle.Status == "Active" && index == recipientIndex ? "Next" : "Waiting";
+                : payable && index == recipientIndex ? "Next" : "Waiting";
             return new PayoutOrderEntryResponse(member.UserId,
                 $"{member.User.FirstName} {member.User.LastName}", index + 1,
                 paid is null ? amountCents : ContributionLimits.ToCents(paid.Amount),
@@ -291,9 +292,11 @@ public class RondiTrackService : IRondiTrackService
                     "The contribution cycle does not belong to this stokvel.");
             }
 
-            // Only active cycles can be paid out. Closed cycles must also be rejected.
-            // The repository rechecks this inside its locked transaction to prevent races.
-            if (cycle.Status != "Active")
+            // Existing active payouts still work. A treasurer can also pay out after
+            // completing the version-checked manual close used in the month-end flow.
+            // The repository rechecks eligibility inside its locked transaction.
+            if (cycle.Status != "Active" &&
+                (cycle.Status != "Closed" || !await _repository.HasManualCycleCloseAsync(contributionCycleId)))
             {
                 throw new BusinessRuleException(
                     "Only an active contribution cycle can be paid out.");

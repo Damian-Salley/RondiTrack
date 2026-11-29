@@ -68,6 +68,28 @@ public class Assignment91Tests
     }
 
     [Fact]
+    public async Task TreasurerCanRecordPayoutAfterExplicitCloseOnlyOnce()
+    {
+        await using var factory = await Setup();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<RondiTrackDbContext>();
+            db.Contributions.Add(new Contribution(1, 1, 91, 500m, DateTime.UtcNow));
+            await db.SaveChangesAsync();
+        }
+        using var treasurer = Client(factory, 1);
+        var preview = (await treasurer.GetFromJsonAsync<ClosePreview>(Preview))!;
+        Assert.Equal(HttpStatusCode.OK, (await Close(treasurer, preview.Version, "demo-close")).StatusCode);
+        const string payout = "/api/v1/stokvels/1/cycles/91/payout";
+        Assert.Equal(HttpStatusCode.OK, (await treasurer.PostAsync(payout, null)).StatusCode);
+        Assert.False((await treasurer.PostAsync(payout, null)).IsSuccessStatusCode);
+        using var verify = factory.Services.CreateScope();
+        var persisted = verify.ServiceProvider.GetRequiredService<RondiTrackDbContext>();
+        Assert.Equal("Paid", (await persisted.ContributionCycles.FindAsync(91))!.Status);
+        Assert.Single(await persisted.Payouts.Where(x => x.ContributionCycleId == 91).ToListAsync());
+    }
+
+    [Fact]
     public async Task Invites_ArePrivate_AndConcurrentJoinIsIdempotent()
     {
         await using var factory = await Setup();

@@ -129,6 +129,8 @@ public interface IRondiTrackRepository
     // Gets all payouts.
     Task<IReadOnlyCollection<Payout>> GetPayoutsAsync();
 
+    Task<bool> HasManualCycleCloseAsync(int cycleId) => Task.FromResult(false);
+
     // Processes a payout and updates the contribution cycle.
     Task ProcessPayoutAsync(
         Payout payout,
