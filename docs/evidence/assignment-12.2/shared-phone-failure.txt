@@ -1,0 +1,2 @@
+﻿  Failed RondiTrack.Tests.Assignment101Tests.Devices_ValidateAndTransferWithoutAllowingOldOwnerToDelete [14 s]
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 14 s - RondiTrack.Tests.dll (net10.0)

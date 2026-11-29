@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
@@ -8,7 +8,7 @@ namespace RondiTrack.Controllers;
 
 [ApiController, Authorize, Route("api/v1")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public class JoinPaymentClosingController(JoinPaymentClosingService service) : ControllerBase
+public class JoinPaymentClosingController(JoinPaymentClosingService service, ContributionPush push) : ControllerBase
 {
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? User.FindFirstValue("sub")!);
@@ -19,8 +19,12 @@ public class JoinPaymentClosingController(JoinPaymentClosingService service) : C
     [EnableRateLimiting("Financial")]
     public async Task<ActionResult<RondiTrack.DTOs.Contributions.ContributionResponse>> Confirm(
         int stokvelId, int cycleId, int memberId)
-        => Ok(RondiTrack.Mappers.ContributionMapper.ToResponse(
-            await service.Confirm(stokvelId, cycleId, memberId, UserId)));
+    {
+        // Confirm returns after the transaction commits.
+        var contribution = await service.Confirm(stokvelId, cycleId, memberId, UserId);
+        await push.Notify(memberId, stokvelId, cycleId);
+        return Ok(RondiTrack.Mappers.ContributionMapper.ToResponse(contribution));
+    }
 
     [HttpPost("stokvels/{stokvelId:int}/invites")]
     public async Task<IActionResult> CreateInvite(int stokvelId, InviteRequest request)
