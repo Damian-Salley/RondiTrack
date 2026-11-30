@@ -339,6 +339,61 @@
         }
       }
     },
+    "/api/v1/me/devices": {
+      "post": {
+        "tags": [
+          "Devices"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDeviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/devices/{installationId}": {
+      "delete": {
+        "tags": [
+          "Devices"
+        ],
+        "parameters": [
+          {
+            "name": "installationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "\\A[c-f][A-Za-z0-9_-]{21}\\z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/stokvels/{stokvelId}/cycles/{cycleId}/contributions/{memberId}/confirm": {
       "post": {
         "tags": [
@@ -2705,6 +2760,17 @@
           }
         }
       },
+      "RegisterDeviceRequest": {
+        "required": [
+          "installationId"
+        ],
+        "type": "object",
+        "properties": {
+          "installationId": {
+            "type": "string"
+          }
+        }
+      },
       "RegisterRequest": {
         "required": [
           "firstName",
@@ -2911,6 +2977,9 @@
     },
     {
       "name": "ContributionCycles"
+    },
+    {
+      "name": "Devices"
     },
     {
       "name": "JoinPaymentClosing"

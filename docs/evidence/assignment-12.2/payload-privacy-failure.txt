@@ -1,0 +1,11 @@
+﻿  Failed RondiTrack.Tests.Assignment101Tests.Confirmation_PushesAfterCommit_OnlyToCurrentOwner_WithPrivatePayload [38 s]
+   Assert.All() Failure: 2 out of 2 items in the collection did not pass.
+[0]: Item:  Tuple ("dabcdefghijklmnopqrstu", CyclePush { Title = RondiTrack, Body = There’s an update on your stokvel. R 450,00, Data = System.Collections.Generic.Dictionary`2[System.String,System.String] }, "Confirmed")
+     Error: Assert.DoesNotContain() Failure: Sub-string found
+            String: ···"ere’s an update on your stokvel. R 450,00"
+            Found:  "R 450,00"
+[1]: Item:  Tuple ("eabcdefghijklmnopqrstu", CyclePush { Title = RondiTrack, Body = There’s an update on your stokvel. R 450,00, Data = System.Collections.Generic.Dictionary`2[System.String,System.String] }, "Confirmed")
+     Error: Assert.DoesNotContain() Failure: Sub-string found
+            String: ···"ere’s an update on your stokvel. R 450,00"
+            Found:  "R 450,00"
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 38 s - RondiTrack.Tests.dll (net10.0)

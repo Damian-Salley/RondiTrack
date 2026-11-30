@@ -28,8 +28,17 @@ public class RondiTrackDbContext : DbContext
     public DbSet<PaymentProof> PaymentProofs => Set<PaymentProof>();
     public DbSet<CycleCloseReceipt> CycleCloseReceipts => Set<CycleCloseReceipt>();
 
+    public DbSet<DeviceInstallation> DeviceInstallations => Set<DeviceInstallation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+
+        modelBuilder.Entity<DeviceInstallation>(device =>
+        {
+            device.HasKey(x => x.InstallationId);
+            device.Property(x => x.InstallationId).HasMaxLength(22);
+            device.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+        });
 
         modelBuilder.Entity<ContributionReceipt>().HasKey(receipt => receipt.Key);
         modelBuilder.Entity<ContributionReceipt>().HasIndex(receipt => receipt.ExpiresAtUtc);

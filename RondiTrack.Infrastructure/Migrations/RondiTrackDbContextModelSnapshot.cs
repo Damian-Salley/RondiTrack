@@ -179,6 +179,25 @@ namespace RondiTrack.Migrations
                     b.ToTable("CycleCloseReceipts");
                 });
 
+            modelBuilder.Entity("RondiTrack.Models.DeviceInstallation", b =>
+                {
+                    b.Property<string>("InstallationId")
+                        .HasMaxLength(22)
+                        .HasColumnType("character varying(22)");
+
+                    b.Property<Guid>("Registration")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("InstallationId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DeviceInstallations");
+                });
+
             modelBuilder.Entity("RondiTrack.Models.JoinInvite", b =>
                 {
                     b.Property<string>("Code")
@@ -456,6 +475,15 @@ namespace RondiTrack.Migrations
                     b.HasOne("RondiTrack.Models.ContributionCycle", null)
                         .WithMany()
                         .HasForeignKey("CycleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RondiTrack.Models.DeviceInstallation", b =>
+                {
+                    b.HasOne("RondiTrack.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

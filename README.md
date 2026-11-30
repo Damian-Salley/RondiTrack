@@ -3175,3 +3175,27 @@ No packages or database migrations were added. Export `/openapi/v1.json` using
 - Contribution history accepts `cycleId` and `status` (`Paid`, `Confirmed` or `Pending`) alongside `userId`, UTC `from` (inclusive), and UTC `to` (exclusive). Filters are applied before pagination and bound to `pageToken`. A null `nextPageToken` ends the list. Unfiltered history continues to return timestamped payments. Choose `Pending` to see rows without a payment timestamp; a date bound excludes those rows.
 - Stokvel detail includes a `version`. Clients editing a stokvel send that value in the PUT body. A stale version returns 409 with ?This stokvel changed. Review the latest details and try again.? Fetch the detail again before another edit. The version stays optional for older clients, and PostgreSQL still detects races during a concurrent write.
 - Contribution idempotency receipts live in PostgreSQL for 24 hours. The payment and its receipt commit together. An identical retry returns the original result even after an API restart. The cycle endpoint marks it with `Idempotency-Replayed: true`. The same key with a changed payload returns 409. The contribution's database key also prevents a second payment for the same stokvel, member, and cycle after the receipt expires.
+
+## Assignment 12.2 notifications plan
+
+Register each Firebase installation for the authenticated user, with a single owner per installation. Registration for a different user transfers ownership. Deletion is scoped to the current owner. Export both endpoints in OpenAPI and verify the mobile copy against it.
+
+Send the contribution confirmation update after the existing transaction commits. Send it only to the recipient member's installations. Use a generic RondiTrack title and update body with `type`, `stokvelId` and `cycleId` in data. The Firebase sender is optional and uses a service account mounted read-only from an ignored location. Failed delivery cannot change the result of confirmation. Remove permanently invalid installations only if the registration still matches the attempted delivery.
+
+The existing proof controller already receives multipart `file` at the contribution proof URL. It accepts JPEG, PNG and PDF by signature up to 5 MiB, and the existing workflow restricts writes to the payer and reads to the uploader or treasurer. The mobile client will send JPEGs over this contract.
+
+Run the API without a key to use the logging sender. To enable FCM in Docker, put
+the service account JSON in the ignored `.firebase-secrets` folder or supply an
+absolute path in `FIREBASE_SERVICE_ACCOUNT_PATH`. Include `compose.firebase.yaml`
+after `compose.yaml` to mount the file read-only. Keep the sender and App
+Distribution credentials separate.
+
+For a quick tunnel, run the API as Staging bound only to `http://127.0.0.1:5180`
+against a fresh synthetic database. Apply the existing EF migrations before
+starting it, set `Staging__UseLoopbackTunnel=true`, then point an authorized
+`cloudflared tunnel --url http://127.0.0.1:5180` at the loopback listener.
+Use a disposable JWT signing key and synthetic accounts. The API accepts
+`CF-Connecting-IP` and the HTTPS scheme only from the loopback connector.
+`RateLimiting__Login__PermitLimit` may be raised for a shared demo NAT.
+The HTTPS hostname changes when the connector restarts. Record the live
+hostname in the mobile release variable for the next tagged build.

@@ -754,6 +754,9 @@ public class EfRondiTrackRepository : IRondiTrackRepository
             .ToListAsync();
     }
 
+    public Task<bool> HasManualCycleCloseAsync(int cycleId) =>
+        _context.CycleCloseReceipts.AnyAsync(receipt => receipt.CycleId == cycleId);
+
     // Processes a payout and updates its cycle in one transaction.
     // The shared advisory lock prevents a payout from racing with cycle closing.
     public async Task ProcessPayoutAsync(
@@ -785,7 +788,10 @@ public class EfRondiTrackRepository : IRondiTrackRepository
                 .Select(c => c.Status)
                 .SingleOrDefaultAsync();
 
-            if (currentStatus != "Active")
+            // Keep historic and automatically closed cycles locked. A treasurer's
+            // explicit close produces a receipt that permits the month-end payout.
+            if (currentStatus != "Active" &&
+                (currentStatus != "Closed" || !await HasManualCycleCloseAsync(cycle.Id)))
                 throw new RondiTrack.Exceptions.BusinessRuleException(
                     "Only an active contribution cycle can be paid out.");
 

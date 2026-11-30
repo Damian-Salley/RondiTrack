@@ -1,4 +1,4 @@
-using RondiTrack.Repositories;
+﻿using RondiTrack.Repositories;
 using Scalar.AspNetCore;
 using RondiTrack.Services;
 using RondiTrack.Idempotency;
@@ -17,6 +17,8 @@ using RondiTrack.BackgroundServices;
 
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -41,6 +43,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Use the system clock for time-dependent background operations.
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<JoinPaymentClosingService>();
+builder.Services.AddScoped<ContributionPush>();
+builder.Services.AddSingleton<IDevicePushSender>(FirebaseDevicePushSender.Create);
 
 // Automatically close expired monthly contribution cycles.
 builder.Services.AddHostedService<MonthlyCycleClosingService>();
@@ -578,6 +582,22 @@ app.Use(async (context, next) =>
             correlationId);
     }
 });
+
+if (app.Environment.IsStaging() && app.Configuration.GetValue<bool>("Staging:UseLoopbackTunnel"))
+{
+    // A local cloudflared connector terminates HTTPS. Only that local hop is trusted.
+    var forwarded = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+        ForwardedForHeaderName = "CF-Connecting-IP",
+        ForwardLimit = 1
+    };
+    forwarded.KnownIPNetworks.Clear();
+    forwarded.KnownProxies.Clear();
+    forwarded.KnownProxies.Add(IPAddress.Loopback);
+    forwarded.KnownProxies.Add(IPAddress.IPv6Loopback);
+    app.UseForwardedHeaders(forwarded);
+}
 
 // Redirect HTTP requests to HTTPS.
 app.UseHttpsRedirection();

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!-- Configure the ASP.NET Core application. -->
   <PropertyGroup>
@@ -13,6 +13,8 @@
 
   <!-- NuGet packages required by the API. -->
   <ItemGroup>
+
+    <PackageReference Include="FirebaseAdmin" Version="3.7.0" />
 
     <!-- Request validation. -->
     <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />

@@ -1,0 +1,9 @@
+﻿services:
+  api:
+    environment:
+      Firebase__ServiceAccountPath: /run/ronditrack/firebase.json
+    volumes:
+      - type: bind
+        source: ${FIREBASE_SERVICE_ACCOUNT_PATH:-./.firebase-secrets/firebase.json}
+        target: /run/ronditrack/firebase.json
+        read_only: true
